@@ -201,6 +201,8 @@ footer b{color:var(--ink)}
 .rbtn{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:44px;height:44px;border-radius:50%;border:0;background:#fff;color:var(--ink);font-size:28px;line-height:1;box-shadow:0 4px 14px rgba(15,47,102,.25);display:flex;align-items:center;justify-content:center;padding-bottom:3px}
 .rbtn.l{left:-8px}.rbtn.r{right:-8px}
 @media(max-width:699px){.rbtn{width:36px;height:36px;font-size:24px}.rbtn.l{left:-4px}.rbtn.r{right:-4px}}
+.nall{margin-top:12px;border:0;border-radius:999px;background:#1FA35B;color:#fff;font-weight:700;font-size:15px;padding:10px 18px;cursor:pointer}
+.newsec .grid.nexp{margin-top:16px}
 .totop{width:44px;height:44px;bottom:calc(16px + env(safe-area-inset-bottom))}
 </style>
 </head>
@@ -268,7 +270,7 @@ function card(i,badge){
   return `<div class="card${i.off?' off':''}" data-id="${i.id}">${badge?'<span class="badge">Mais vendido</span>':''}${i.off?'<span class="badge" style="background:#8C8AA3">Fora de estoque</span>':''}${!badge&&i.news===1?'<span class="badge nb">Novidade</span>':''}${!badge&&i.news===2?'<span class="badge vb">Voltou ao estoque</span>':''}<div class="media">${m}</div><div class="body">${i.brand?`<div class="brand">${esc(i.brand)}</div>`:''}<div class="name">${esc(i.name)}</div><div class="meta"><span class="pack">${esc(i.pack||'')}</span><span class="code"><small>CÓD.</small>${esc(i.code)}</span></div></div></div>`;
 }
 
-let order=[], BR='';
+let order=[], BR='', NEXP=false;
 /* brand picker */
 const BRANDS={};items.forEach(i=>{if(i.brand)BRANDS[i.brand]=(BRANDS[i.brand]||0)+1});
 const bnames=Object.keys(BRANDS).sort((a,b)=>BRANDS[b]-BRANDS[a]||a.localeCompare(b,'pt'));
@@ -278,6 +280,7 @@ $('bclose').onclick=()=>$('bsheet').classList.remove('on');
 $('bsheet').addEventListener('click',e=>{if(e.target.id==='bsheet')$('bsheet').classList.remove('on')});
 $('bq').addEventListener('input',blist);
 $('blist').addEventListener('click',e=>{const b=e.target.closest('button[data-b]');if(!b)return;BR=b.dataset.b;$('bsheet').classList.remove('on');render();watch();window.scrollTo({top:$('list').offsetTop-60})});
+$('list').addEventListener('click',e=>{if(e.target.id!=='nall')return;NEXP=!NEXP;render();watch();const s=document.querySelector('.newsec');if(s)window.scrollTo({top:s.offsetTop-60})});
 $('list').addEventListener('click',e=>{if(e.target.id==='brx'){BR='';render();watch();window.scrollTo({top:$('list').offsetTop-60})}});
 function render(){
   const nq=norm($('q').value.trim());
@@ -287,10 +290,10 @@ function render(){
   if(!nq&&!BR){
     const nw=items.filter(i=>i.news&&!i.off);
     if(nw.length){
-      h+=`<section class="newsec" data-k="${[...new Set(nw.map(i=>i.cat))].join(',')}"><div class="wrap"><div class="eyebrow">ATUALIZADO HOJE</div><h2 style="margin-top:6px">Chegou agora</h2><div class="lead">${nw.filter(i=>i.news===1).length} novidades e ${nw.filter(i=>i.news===2).length} produtos que voltaram ao estoque.</div>${RAIL(nw.map(i=>{order.push(i.id);return card(i)}).join(''))}</div></section>`;
+      h+=`<section class="newsec" data-k="${[...new Set(nw.map(i=>i.cat))].join(',')}"><div class="wrap"><div class="eyebrow">ATUALIZADO HOJE</div><h2 style="margin-top:6px">Chegou agora</h2><div class="lead">${nw.filter(i=>i.news===1).length} novidades e ${nw.filter(i=>i.news===2).length} produtos que voltaram ao estoque.</div><button class="nall" id="nall">${NEXP?'Recolher':'Ver todos os '+nw.length+' produtos'}</button>${(()=>{const b=nw.map(i=>{order.push(i.id);return card(i)}).join('');return NEXP?`<div class="grid nexp">${b}</div>`:RAIL(b)})()}</div></section>`;
     }
   }
-  if(!nq&&!BR){
+  if(false){
     const f=FEAT.map(id=>byId[id]).filter(Boolean);
     h+=`<section class="feat"><div class="wrap"><div class="eyebrow">TOP VENDAS</div><h2 style="margin-top:8px">Mais vendidos</h2><div class="lead">${f.length} campeões de venda da Orbita. Deslize para ver todos.</div>${RAIL(f.map((i,n)=>{order.push(i.id);return card(i,true).replace('<div class="card','<div data-f="'+Math.floor(n/FCH)+'" class="card')}).join(''))}</div></section>`;
   }
@@ -329,6 +332,8 @@ window.addEventListener('scroll',()=>{
 },{passive:true});
 document.querySelectorAll('.jump').forEach(j=>j.addEventListener('click',()=>setTimeout(()=>document.querySelector('.top').classList.add('hide'),700)));
 $('totop').onclick=()=>window.scrollTo({top:0});
+function home(){$('q').value='';$('sbox').classList.remove('on');BR='';NEXP=false;render();watch();window.scrollTo({top:0})}
+document.querySelectorAll('img.logo,img.hlogo,img.flogo').forEach(el=>{el.style.cursor='pointer';el.addEventListener('click',home)});
 
 /* viewer with previous / next */
 let cur=-1;
@@ -337,11 +342,15 @@ function show(idx){
   loadCat(i.cat).then(()=>{if(order[cur]!==i.id)return;
     $('vbox').innerHTML=`<div class="vimg">${i.img&&IMG[i.id]?`<img src="${IMG[i.id]}" alt="">`:`<div class="ph" style="color:${COL[i.cat]};font-size:40px;padding:80px 0">${esc(first(i.name))}</div>`}</div><div class="vinfo"><div class="vcat" style="color:${COL[i.cat]}">${esc(C[i.cat][0])}${i.brand?` <span style="color:var(--mute)">· ${esc(i.brand)}</span>`:''}</div><h3>${esc(i.name)}</h3><div class="vrow"><span class="pack">${esc(i.pack||'')}</span><span class="code"><small>CÓD.</small>${esc(i.code)}</span></div></div>`;
     $('vpos').textContent=`${idx+1} de ${order.length}`;});
+  if(!$('viewer').classList.contains('on')){try{history.pushState({v:1},'')}catch(e){}}
   $('viewer').classList.add('on');
 }
 $('list').addEventListener('click',e=>{const b=e.target.closest('.rbtn');if(b){const r=b.parentNode.querySelector('.rail');r.scrollBy({left:(b.classList.contains('l')?-1:1)*r.clientWidth*.9,behavior:'smooth'});return}});
 $('list').addEventListener('click',e=>{const c=e.target.closest('.card');if(c)show(order.indexOf(c.dataset.id))});
-const close=()=>$('viewer').classList.remove('on');
+try{history.scrollRestoration='manual'}catch(e){}
+const hideV=()=>$('viewer').classList.remove('on');
+const close=()=>{if(!$('viewer').classList.contains('on'))return;if(history.state&&history.state.v)history.back();else hideV()};
+window.addEventListener('popstate',()=>{const y=scrollY;hideV();$('bsheet').classList.remove('on');requestAnimationFrame(()=>window.scrollTo(0,y))});
 $('vclose').onclick=close;$('vprev').onclick=()=>show(cur-1);$('vnext').onclick=()=>show(cur+1);
 $('viewer').addEventListener('click',e=>{if(e.target.id==='viewer')close()});
 document.addEventListener('keydown',e=>{if(!$('viewer').classList.contains('on'))return;if(e.key==='Escape')close();if(e.key==='ArrowRight')show(cur+1);if(e.key==='ArrowLeft')show(cur-1)});
